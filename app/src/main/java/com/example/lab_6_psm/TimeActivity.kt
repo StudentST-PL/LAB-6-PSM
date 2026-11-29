@@ -9,12 +9,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.lab_6_psm.ui.theme.Lab6PSMTheme
+import kotlinx.coroutines.delay
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -81,10 +84,23 @@ fun ClockScreen(
     zones: List<String>,
     modifier: Modifier = Modifier
 ) {
-    val now = remember { ZonedDateTime.now() }
+    var now by remember { mutableStateOf(ZonedDateTime.now()) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm:ss") }
     val dateFormatter = remember {
         DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault())
+    }
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = ZonedDateTime.now()
+                Log.d("ClockTick", "Tick: ${now.format(timeFormatter)}")
+                val millisToNextSecond = 1000L - (System.currentTimeMillis() % 1000L)
+                delay(millisToNextSecond)
+            }
+        }
     }
 
     Column(
@@ -113,7 +129,8 @@ fun ClockScreen(
         if (zones.isEmpty()) {
             Text(
                 text = "Brak wybranych stref",
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
             )
         } else {
             LazyColumn(
@@ -165,5 +182,14 @@ fun ClockScreen(
                 }
             }
         }
+
+        Text(
+            text = "odświeżane co sekundę",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .align(Alignment.Start)
+                .padding(top = 8.dp)
+        )
     }
 }
