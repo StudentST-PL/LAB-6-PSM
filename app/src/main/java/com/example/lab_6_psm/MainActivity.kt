@@ -1,6 +1,5 @@
 package com.example.lab_6_psm
 
-import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -15,9 +14,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
 import com.example.lab_6_psm.ui.theme.Lab6PSMTheme
+import androidx.navigation3.runtime.NavKey
 
 class MainActivity : ComponentActivity() {
 
@@ -28,7 +30,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Lab6PSMTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    ZoneSelectionScreen(modifier = Modifier.padding(innerPadding))
+                    WorldClockApp(modifier = Modifier.padding(innerPadding))
                 }
             }
         }
@@ -67,11 +69,38 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// --- NAWIGACJA ---
+
+@Composable
+fun WorldClockApp(modifier: Modifier = Modifier) {
+    val backStack = rememberNavBackStack(ZoneSelectionKey)
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        modifier = modifier,
+        entryProvider = entryProvider {
+            entry<ZoneSelectionKey> {
+                ZoneSelectionScreen(
+                    onShowTimeClick = { selectedZones ->
+                        backStack.add(ClockKey(selectedZones))
+                    }
+                )
+            }
+            entry<ClockKey> { key ->
+                ClockScreen(zones = key.zones)
+            }
+        }
+    )
+}
+
 // --- KOMPONENTY UI ---
 
 @Composable
-fun ZoneSelectionScreen(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
+fun ZoneSelectionScreen(
+    onShowTimeClick: (List<String>) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var selectedZones by rememberSaveable {
         mutableStateOf(listOf("Europe/Warsaw", "America/New_York", "Asia/Tokyo"))
     }
@@ -140,12 +169,7 @@ fun ZoneSelectionScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(
-            onClick = {
-                val intent = Intent(context, TimeActivity::class.java).apply {
-                    putStringArrayListExtra(EXTRA_ZONES, ArrayList(selectedZones))
-                }
-                context.startActivity(intent)
-            },
+            onClick = { onShowTimeClick(selectedZones) },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Pokaż czas")

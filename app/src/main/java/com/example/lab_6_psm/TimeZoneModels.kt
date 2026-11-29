@@ -1,8 +1,18 @@
 package com.example.lab_6_psm
 
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
 // --- STAŁE ---
 
 const val EXTRA_ZONES = "com.example.lab_6_psm.EXTRA_ZONES"
+
+// --- KLUCZE NAWIGACJI ---
+
+@Serializable
+data object ZoneSelectionKey : NavKey
+
+@Serializable
+data class ClockKey(val zones: List<String>) : NavKey
 
 // --- MODELE I DANE ---
 
