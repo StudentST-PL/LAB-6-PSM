@@ -19,3 +19,8 @@ val availableZones = listOf(
     TimeZoneOption("Sao Paulo", "America/Sao_Paulo"),
     TimeZoneOption("Cairo", "Africa/Cairo")
 )
+
+fun getCityName(zoneId: String): String {
+    return availableZones.find { it.zoneId == zoneId }?.city
+        ?: zoneId.substringAfterLast("/").replace("_", " ")
+}
